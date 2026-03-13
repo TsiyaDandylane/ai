@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>基于大模型的蝴蝶识别系统</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* 自定义动画 */
+        .page-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        .status-bar {
+            height: 44px;
+            background-color: #fff;
+            border-bottom: 1px solid #eee;
+        }
+        .app-tabbar {
+            height: 56px;
+            border-top: 1px solid #eee;
+            background-color: #fff;
+        }
+        /* 隐藏文件输入框 */
+        #file-input {
+            display: none;
+        }
+        /* 加载动画 */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* 图片预览容器背景 */
+        .preview-container {
+            background-color: #f9fafb;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23e5e7eb'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'%3E%3C/path%3E%3C/svg%3E");
+            background-size: 40px;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+    <!-- 登录界面 (保持不变) -->
+    <div id="login-page" class="page-transition min-h-screen flex flex-col items-center justify-start pt-10 px-6">
+        <div class="status-bar w-full flex justify-between items-center px-4 mb-8">
+            <span class="text-sm font-medium">9:41</span>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-signal text-sm"></i>
+                <i class="fa-solid fa-wifi text-sm"></i>
+                <i class="fa-solid fa-battery-full text-sm"></i>
+            </div>
+        </div>
+
+        <div class="mb-10 text-center">
+            <i class="fa-solid fa-mobile-screen-button text-6xl text-blue-500 mb-4"></i>
+            <h1 class="text-2xl font-bold text-gray-800">基于大模型的蝴蝶识别系统</h1>
+            <p class="text-gray-500 mt-2">欢迎登录，体验更多功能</p>
+        </div>
+
+        <div class="w-full max-w-md bg-white rounded-xl shadow-md p-6 mb-6">
+            <div class="mb-4">
+                <label for="username" class="block text-sm font-medium text-gray-700 mb-1">用户名/手机号</label>
+                <div class="relative">
+                    <i class="fa-solid fa-user absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="username" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请输入用户名">
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="password" id="password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请输入密码">
+                    <i class="fa-solid fa-eye absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 cursor-pointer" id="togglePwd"></i>
+                </div>
+            </div>
+
+            <button id="login-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 px-4 rounded-lg transition-colors duration-200">
+                登录
+            </button>
+
+            <div class="flex justify-between mt-4 text-sm">
+                <a href="#" class="text-blue-500 hover:text-blue-600">忘记密码？</a>
+                <a href="#" class="text-blue-500 hover:text-blue-600">注册账号</a>
+            </div>
+        </div>
+
+        <div class="w-full max-w-md text-center">
+            <p class="text-gray-500 text-sm mb-4">其他登录方式</p>
+            <div class="flex justify-center gap-6">
+                <a href="#" class="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white"><i class="fa-brands fa-weixin"></i></a>
+                <a href="#" class="w-10 h-10 rounded-full bg-blue-800 flex items-center justify-center text-white"><i class="fa-brands fa-qq"></i></a>
+                <a href="#" class="w-10 h-10 rounded-full bg-red-600 flex items-center justify-center text-white"><i class="fa-brands fa-alipay"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- App主界面（默认隐藏） -->
+    <div id="app-main" class="page-transition min-h-screen bg-white hidden flex flex-col">
+        <!-- 顶部状态栏 -->
+        <div class="status-bar w-full flex justify-between items-center px-4 shrink-0">
+            <span class="text-sm font-medium" id="clock-time">9:43</span>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-signal text-sm"></i>
+                <i class="fa-solid fa-wifi text-sm"></i>
+                <i class="fa-solid fa-battery-full text-sm"></i>
+            </div>
+        </div>
+
+        <!-- 导航栏 -->
+        <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shrink-0">
+            <h2 class="text-lg font-bold text-gray-800" id="page-title">智能识别</h2>
+            <div class="flex gap-4">
+                <i class="fa-solid fa-search text-gray-600"></i>
+                <i class="fa-solid fa-bell text-gray-600"></i>
+            </div>
+        </div>
+
+        <!-- 主内容区 (可滚动) -->
+        <div class="flex-1 overflow-auto pb-20 bg-gray-50">
+            
+            <!-- === 修改开始：识别功能区域 === -->
+            <div class="p-4 space-y-4">
+                
+                <!-- 1. 图片上传/预览区 -->
+                <div class="bg-white rounded-xl shadow-sm p-4 text-center">
+                    <div id="image-preview-box" class="preview-container w-full h-64 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center relative overflow-hidden mb-4 transition-all">
+                        <img id="image-preview" class="w-full h-full object-contain hidden" alt="预览图">
+                        <div id="upload-placeholder" class="text-gray-400 pointer-events-none">
+                            <i class="fa-solid fa-camera text-4xl mb-2"></i>
+                            <p class="text-sm">点击拍摄或上传图片</p>
+                        </div>
+                        <!-- 重新拍摄按钮 (仅在有图时显示) -->
+                        <button id="retake-btn" class="absolute top-2 right-2 bg-black/50 text-white p-2 rounded-full hidden hover:bg-black/70 transition-colors">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- 隐藏的文件输入框，capture属性调用摄像头 -->
+                    <input type="file" id="file-input" accept="image/*" capture="environment">
+                    
+                    <button id="upload-btn" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-image"></i> 选择图片 / 拍照
+                    </button>
+                </div>
+
+                <!-- 2. 识别按钮 -->
+                <button id="recognize-btn" class="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-4 px-4 rounded-xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-2 text-lg">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 开始识别
+                </button>
+
+                <!-- 3. 加载状态 (默认隐藏) -->
+                <div id="loading-state" class="hidden flex-col items-center justify-center py-8">
+                    <div class="loader mb-3"></div>
+                    <p class="text-gray-500 text-sm animate-pulse">大模型正在分析特征...</p>
+                    <p class="text-xs text-gray-400 mt-1">正在比对数据库中的 10,000+ 物种</p>
+                </div>
+
+                <!-- 4. 识别结果 (默认隐藏) -->
+                <div id="result-card" class="hidden bg-white rounded-xl shadow-md overflow-hidden animate-[fadeIn_0.5s_ease-out]">
+                    <div class="bg-gradient-to-r from-blue-500 to-cyan-500 p-4 text-white">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-2xl font-bold" id="res-name">蝴蝶名称</h3>
+                                <p class="text-blue-100 text-sm italic" id="res-latin">Latin Name</p>
+                            </div>
+                            <div class="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-bold">
+                                <i class="fa-solid fa-check-circle mr-1"></i> <span id="res-confidence">98%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1 text-blue-500"><i class="fa-solid fa-info-circle"></i></div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm">物种简介</h4>
+                                <p class="text-gray-600 text-sm leading-relaxed" id="res-desc">描述信息...</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1 text-green-500"><i class="fa-solid fa-leaf"></i></div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm">生活习性</h4>
+                                <p class="text-gray-600 text-sm" id="res-habitat">习性信息...</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1 text-red-500"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm">保护等级</h4>
+                                <p class="text-gray-600 text-sm" id="res-level">无危</p>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-2 border-t border-gray-100 flex gap-2">
+                            <button onclick="alert('跳转至图鉴详情页...')" class="flex-1 bg-blue-50 text-blue-600 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors">
+                                <i class="fa-solid fa-book-open mr-1"></i> 查看图鉴
+                            </button>
+                            <button onclick="alert('分享功能开发中...')" class="flex-1 bg-gray-50 text-gray-600 py-2 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors">
+                                <i class="fa-solid fa-share-nodes mr-1"></i> 分享结果
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 历史记录占位 -->
+                <div class="mt-6">
+                    <h3 class="font-bold text-gray-800 mb-3 px-1">最近识别记录</h3>
+                    <div class="bg-white rounded-lg border border-gray-200 p-3 flex items-center gap-3 opacity-60">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center text-gray-400">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-500">暂无近期记录，快去拍一张吧！</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- === 修改结束 === -->
+
+        </div>
+
+        <!-- 底部Tab栏 -->
+        <div class="app-tabbar fixed bottom-0 left-0 right-0 flex items-center justify-around bg-white z-40">
+            <div class="flex flex-col items-center text-blue-500 tab-item" data-tab="home">
+                <i class="fa-solid fa-home text-lg"></i>
+                <span class="text-xs mt-1">识别</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="guide">
+                <i class="fa-solid fa-compass text-lg"></i>
+                <span class="text-xs mt-1">图鉴</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="model">
+                <i class="fa-solid fa-plus-circle text-lg"></i>
+                <span class="text-xs mt-1">模型</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="profile">
+                <i class="fa-solid fa-user text-lg"></i>
+                <span class="text-xs mt-1">我的</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图鉴页面 (保持不变) -->
+    <div id="guide-page" class="hidden min-h-screen bg-gray-50 flex flex-col">
+        <div class="status-bar w-full flex justify-between items-center px-4 bg-white shrink-0">
+            <span class="text-sm font-medium">9:43</span>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-signal text-sm"></i>
+                <i class="fa-solid fa-wifi text-sm"></i>
+                <i class="fa-solid fa-battery-full text-sm"></i>
+            </div>
+        </div>
+
+        <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shrink-0">
+            <h2 class="text-lg font-bold text-gray-800">蝴蝶图鉴</h2>
+            <button onclick="openAddButterflyModal()" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">
+                <i class="fa-solid fa-plus mr-1"></i>添加
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-auto pb-20">
+            <div id="butterfly-list" class="p-4 space-y-4">
+                <!-- 动态加载蝴蝶数据 -->
+            </div>
+        </div>
+
+        <div class="app-tabbar fixed bottom-0 left-0 right-0 flex items-center justify-around bg-white z-40">
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="home">
+                <i class="fa-solid fa-home text-lg"></i>
+                <span class="text-xs mt-1">识别</span>
+            </div>
+            <div class="flex flex-col items-center text-blue-500 tab-item" data-tab="guide">
+                <i class="fa-solid fa-compass text-lg"></i>
+                <span class="text-xs mt-1">图鉴</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="model">
+                <i class="fa-solid fa-plus-circle text-lg"></i>
+                <span class="text-xs mt-1">模型</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="profile">
+                <i class="fa-solid fa-user text-lg"></i>
+                <span class="text-xs mt-1">我的</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加蝴蝶弹窗 (保持不变) -->
+    <div id="add-butterfly-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg w-11/12 max-w-md p-4">
+            <h3 class="text-lg font-bold mb-3">添加蝴蝶信息</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm mb-1">蝴蝶ID</label>
+                    <input type="text" id="bt-id" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="如：bt001">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">中文名称</label>
+                    <input type="text" id="bt-name" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="如：金凤蝶">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">拉丁学名</label>
+                    <input type="text" id="bt-latin" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="如：Papilio machaon">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">科属</label>
+                    <input type="text" id="bt-family" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="如：凤蝶科">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">分布区域</label>
+                    <input type="text" id="bt-dist" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="如：中国大部分地区">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">描述</label>
+                    <textarea id="bt-desc" class="w-full border border-gray-300 rounded px-3 py-2" rows="2" placeholder="形态特征等"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeAddButterflyModal()" class="flex-1 py-2 border rounded">取消</button>
+                <button onclick="saveButterfly()" class="flex-1 py-2 bg-blue-500 text-white rounded">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- "我的"页面 (保持不变) -->
+    <div id="profile-page" class="hidden min-h-screen bg-gray-50 flex flex-col">
+        <div class="status-bar w-full flex justify-between items-center px-4 bg-white shrink-0">
+            <span class="text-sm font-medium">9:43</span>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-signal text-sm"></i>
+                <i class="fa-solid fa-wifi text-sm"></i>
+                <i class="fa-solid fa-battery-full text-sm"></i>
+            </div>
+        </div>
+
+        <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-center shrink-0">
+            <h2 class="text-lg font-bold text-gray-800">我的</h2>
+        </div>
+
+        <div class="bg-white p-4 mb-2">
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-full bg-blue-500 flex items-center justify-center text-white text-2xl" id="profile-avatar">用</div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-lg font-bold" id="profile-name">用户名</h3>
+                        <button onclick="editName()" class="text-blue-500 text-sm border border-blue-500 px-2 py-0.5 rounded">修改</button>
+                    </div>
+                    <p class="text-sm text-gray-500" id="profile-id">ID: 12345</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex-1"></div>
+
+        <div class="app-tabbar fixed bottom-0 left-0 right-0 flex items-center justify-around bg-white z-40">
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="home">
+                <i class="fa-solid fa-home text-lg"></i>
+                <span class="text-xs mt-1">识别</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="guide">
+                <i class="fa-solid fa-compass text-lg"></i>
+                <span class="text-xs mt-1">图鉴</span>
+            </div>
+            <div class="flex flex-col items-center text-gray-400 tab-item" data-tab="model">
+                <i class="fa-solid fa-plus-circle text-lg"></i>
+                <span class="text-xs mt-1">模型</span>
+            </div>
+            <div class="flex flex-col items-center text-blue-500 tab-item" data-tab="profile">
+                <i class="fa-solid fa-user text-lg"></i>
+                <span class="text-xs mt-1">我的</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改用户名弹窗 (保持不变) -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg w-72 p-4">
+            <h3 class="text-lg font-bold mb-3">修改用户名</h3>
+            <input type="text" id="new-name" class="w-full border border-gray-300 rounded px-3 py-2 mb-3" placeholder="请输入用户名">
+            <div class="flex gap-2">
+                <button onclick="closeModal()" class="flex-1 py-2 border rounded">取消</button>
+                <button onclick="saveName()" class="flex-1 py-2 bg-blue-500 text-white rounded">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 蝴蝶图鉴数据管理 (保持不变) ==========
+        function initButterflyData() {
+            const data = localStorage.getItem('butterfly_data');
+            if (!data) {
+                const defaultData = [
+                    { id: "bt001", name: "金凤蝶", latin_name: "Papilio machaon", family: "凤蝶科", distribution: "中国大部分地区、欧洲、亚洲", description: "大型蝴蝶，翅面金黄色，有黑色斑纹，后翅有尾突" },
+                    { id: "bt002", name: "菜粉蝶", latin_name: "Pieris rapae", family: "粉蝶科", distribution: "全球广泛分布", description: "白色翅膀，翅尖有黑色斑点，常见农业害虫" }
+                ];
+                localStorage.setItem('butterfly_data', JSON.stringify(defaultData));
+                return defaultData;
+            }
+            return JSON.parse(data);
+        }
+
+        function getButterflies() { return JSON.parse(localStorage.getItem('butterfly_data')) || []; }
+        function saveButterflies(data) { localStorage.setItem('butterfly_data', JSON.stringify(data)); }
+
+        function renderButterflyList() {
+            const listEl = document.getElementById('butterfly-list');
+            const butterflies = getButterflies();
+            listEl.innerHTML = '';
+            if (butterflies.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-gray-500 py-8">暂无蝴蝶数据，点击右上角添加</div>';
+                return;
+            }
+            butterflies.forEach(bt => {
+                const item = document.createElement('div');
+                item.className = 'bg-white rounded-lg border border-gray-200 p-4';
+                item.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg">${bt.name}</h3>
+                        <button onclick="deleteButterfly('${bt.id}')" class="text-red-500 text-sm"><i class="fa-solid fa-trash mr-1"></i>删除</button>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-1"><strong>拉丁学名：</strong>${bt.latin_name}</p>
+                    <p class="text-sm text-gray-600 mb-1"><strong>科属：</strong>${bt.family}</p>
+                    <p class="text-sm text-gray-600 mb-1"><strong>分布：</strong>${bt.distribution}</p>
+                    <p class="text-sm text-gray-600"><strong>描述：</strong>${bt.description}</p>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function openAddButterflyModal() {
+            document.getElementById('add-butterfly-modal').classList.remove('hidden');
+            document.getElementById('add-butterfly-modal').classList.add('flex');
+            document.getElementById('bt-id').value = '';
+            document.getElementById('bt-name').value = '';
+            document.getElementById('bt-latin').value = '';
+            document.getElementById('bt-family').value = '';
+            document.getElementById('bt-dist').value = '';
+            document.getElementById('bt-desc').value = '';
+        }
+
+        function closeAddButterflyModal() {
+            document.getElementById('add-butterfly-modal').classList.add('hidden');
+            document.getElementById('add-butterfly-modal').classList.remove('flex');
+        }
+
+        function saveButterfly() {
+            const bt = {
+                id: document.getElementById('bt-id').value.trim(),
+                name: document.getElementById('bt-name').value.trim(),
+                latin_name: document.getElementById('bt-latin').value.trim(),
+                family: document.getElementById('bt-family').value.trim(),
+                distribution: document.getElementById('bt-dist').value.trim(),
+                description: document.getElementById('bt-desc').value.trim()
+            };
+            if (!bt.id || !bt.name) { alert('ID和名称不能为空！'); return; }
+            const butterflies = getButterflies();
+            if (butterflies.some(item => item.id === bt.id)) { alert('该ID已存在！'); return; }
+            butterflies.push(bt);
+            saveButterflies(butterflies);
+            closeAddButterflyModal();
+            renderButterflyList();
+            alert('添加成功！');
+        }
+
+        function deleteButterfly(btId) {
+            if (!confirm('确定删除该蝴蝶信息吗？')) return;
+            let butterflies = getButterflies();
+            butterflies = butterflies.filter(item => item.id !== btId);
+            saveButterflies(butterflies);
+            renderButterflyList();
+        }
+
+        // ========== 用户类 (保持不变) ==========
+        class User {
+            constructor() {
+                this.data = this.load();
+                if (!this.data.name) {
+                    this.data = { name: '用户', id: 'U' + Date.now().toString().slice(-6) };
+                    this.save();
+                }
+            }
+            load() { const json = localStorage.getItem('user_data'); return json ? JSON.parse(json) : {}; }
+            save() { localStorage.setItem('user_data', JSON.stringify(this.data)); }
+            getName() { return this.data.name; }
+            setName(name) { if (name && name.trim()) { this.data.name = name.trim(); this.save(); return true; } return false; }
+            getId() { return this.data.id; }
+        }
+        const user = new User();
+
+        // ========== DOM 元素获取 ==========
+        const loginPage = document.getElementById('login-page');
+        const appMain = document.getElementById('app-main');
+        const profilePage = document.getElementById('profile-page');
+        const guidePage = document.getElementById('guide-page');
+        const loginBtn = document.getElementById('login-btn');
+        const togglePwd = document.getElementById('togglePwd');
+        const passwordInput = document.getElementById('password');
+        const usernameInput = document.getElementById('username');
+        
+        // 新增：识别功能相关元素
+        const uploadBtn = document.getElementById('upload-btn');
+        const fileInput = document.getElementById('file-input');
+        const imagePreviewBox = document.getElementById('image-preview-box');
+        const imagePreview = document.getElementById('image-preview');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const retakeBtn = document.getElementById('retake-btn');
+        const recognizeBtn = document.getElementById('recognize-btn');
+        const loadingState = document.getElementById('loading-state');
+        const resultCard = document.getElementById('result-card');
+        const pageTitle = document.getElementById('page-title');
+
+        // ========== 基础交互逻辑 (保持不变) ==========
+        togglePwd.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            this.classList.toggle('fa-eye');
+            this.classList.toggle('fa-eye-slash');
+        });
+
+        loginBtn.addEventListener('click', function() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            if (!username) { alert('请输入用户名！'); return; }
+            if (!password) { alert('请输入密码！'); return; }
+
+            loginPage.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                loginPage.classList.add('hidden');
+                appMain.classList.remove('hidden');
+                setTimeout(() => { appMain.classList.add('opacity-100'); }, 50);
+            }, 300);
+            initButterflyData();
+        });
+
+        // ========== 新增：识别功能逻辑 ==========
+        
+        // 1. 触发文件选择
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        retakeBtn.addEventListener('click', () => {
+            fileInput.value = ''; 
+            resetRecognitionUI();
+        });
+
+        // 2. 处理文件选择与预览
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    imagePreview.src = event.target.result;
+                    imagePreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                    retakeBtn.classList.remove('hidden');
+                    uploadBtn.innerHTML = '<i class="fa-solid fa-check"></i> 图片已就绪';
+                    uploadBtn.classList.replace('bg-gray-100', 'bg-green-50');
+                    uploadBtn.classList.replace('text-gray-700', 'text-green-700');
+                    resultCard.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function resetRecognitionUI() {
+            imagePreview.src = '';
+            imagePreview.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+            retakeBtn.classList.add('hidden');
+            uploadBtn.innerHTML = '<i class="fa-solid fa-image"></i> 选择图片 / 拍照';
+            uploadBtn.classList.replace('bg-green-50', 'bg-gray-100');
+            uploadBtn.classList.replace('text-green-700', 'text-gray-700');
+            resultCard.classList.add('hidden');
+            loadingState.classList.add('hidden');
+            loadingState.classList.remove('flex');
+            recognizeBtn.disabled = false;
+            recognizeBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> 开始识别';
+        }
+
+        // 3. 模拟识别过程
+        recognizeBtn.addEventListener('click', function() {
+            if (!fileInput.files || !fileInput.files[0]) {
+                alert('请先拍摄或上传一张蝴蝶图片！');
+                return;
+            }
+
+            recognizeBtn.disabled = true;
+            recognizeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 识别中...';
+            loadingState.classList.remove('hidden');
+            loadingState.classList.add('flex');
+            resultCard.classList.add('hidden');
+
+            setTimeout(() => {
+                performMockRecognition();
+            }, 2000);
+        });
+
+        // 模拟数据库
+        const butterflyDB = [
+            { name: "玉带凤蝶", latin: "Papilio polytes", confidence: "98.5%", desc: "翅黑色，雄蝶后翅中部有一条白色横带，形似玉带。雌蝶多型，有的模拟有毒的红珠凤蝶。", habitat: "常出没于阔叶林、公园及花园，喜欢访花吸蜜。", level: "无危 (LC)" },
+            { name: "金斑喙凤蝶", latin: "Teinopalpus aureus", confidence: "96.2%", desc: "中国特有物种，被誉为'蝶中皇后'。翅膀黑褐色，缀有金黄色斑纹，后翅有尾突。", habitat: "栖息于海拔1000米以上的亚热带常绿阔叶林，飞行敏捷。", level: "国家一级保护动物" },
+            { name: "蓝闪蝶", latin: "Morpho menelaus", confidence: "94.8%", desc: "以其闪耀的金属蓝色光泽闻名。这种颜色并非来自色素，而是翅膀鳞片的物理结构反射光线所致。", habitat: "分布于中南美洲热带雨林，飞行速度快，常在树冠层活动。", level: "无危 (LC)" },
+            { name: "君主斑蝶", latin: "Danaus plexippus", confidence: "99.1%", desc: "橙黑相间的翅膀极具辨识度。以每年数千公里的迁徙而闻名，是自然界最伟大的旅行者之一。", habitat: "广泛分布于美洲，幼虫专食马利筋属植物。", level: "濒危 (EN)" }
+        ];
+
+        function performMockRecognition() {
+            const randomResult = butterflyDB[Math.floor(Math.random() * butterflyDB.length)];
+            
+            document.getElementById('res-name').textContent = randomResult.name;
+            document.getElementById('res-latin').textContent = randomResult.latin;
+            document.getElementById('res-confidence').textContent = randomResult.confidence;
+            document.getElementById('res-desc').textContent = randomResult.desc;
+            document.getElementById('res-habitat').textContent = randomResult.habitat;
+            document.getElementById('res-level').textContent = randomResult.level;
+
+            loadingState.classList.add('hidden');
+            loadingState.classList.remove('flex');
+            resultCard.classList.remove('hidden');
+            
+            recognizeBtn.disabled = false;
+            recognizeBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> 再次识别';
+            
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // ========== Tab 切换逻辑 (优化版) ==========
+        document.querySelectorAll('.tab-item').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const target = this.getAttribute('data-tab');
+
+                document.querySelectorAll('.tab-item').forEach(t => {
+                    t.classList.remove('text-blue-500');
+                    t.classList.add('text-gray-400');
+                });
+                document.querySelectorAll(`[data-tab="${target}"]`).forEach(t => {
+                    t.classList.remove('text-gray-400');
+                    t.classList.add('text-blue-500');
+                });
+
+                appMain.classList.add('hidden');
+                profilePage.classList.add('hidden');
+                guidePage.classList.add('hidden');
+
+                if (target === 'home') {
+                    appMain.classList.remove('hidden');
+                    pageTitle.textContent = "智能识别";
+                } else if (target === 'profile') {
+                    profilePage.classList.remove('hidden');
+                    updateProfile();
+                } else if (target === 'guide') {
+                    guidePage.classList.remove('hidden');
+                    renderButterflyList();
+                } else {
+                    // 模型页面暂未实现
+                    appMain.classList.remove('hidden');
+                    pageTitle.textContent = "模型管理";
+                    alert('该功能模块开发中，暂跳转回识别主页示意。');
+                    pageTitle.textContent = "智能识别";
+                    document.querySelectorAll('.tab-item').forEach(t => {
+                        t.classList.remove('text-blue-500');
+                        t.classList.add('text-gray-400');
+                    });
+                    document.querySelector('[data-tab="home"]').classList.remove('text-gray-400');
+                    document.querySelector('[data-tab="home"]').classList.add('text-blue-500');
+                }
+            });
+        });
+
+        // ========== 个人资料逻辑 (保持不变) ==========
+        function updateProfile() {
+            document.getElementById('profile-name').textContent = user.getName();
+            document.getElementById('profile-id').textContent = 'ID: ' + user.getId();
+            document.getElementById('profile-avatar').textContent = user.getName().charAt(0);
+        }
+
+        function editName() {
+            document.getElementById('edit-modal').classList.remove('hidden');
+            document.getElementById('edit-modal').classList.add('flex');
+            document.getElementById('new-name').value = user.getName();
+        }
+
+        function closeModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            document.getElementById('edit-modal').classList.remove('flex');
+        }
+
+        function saveName() {
+            const name = document.getElementById('new-name').value;
+            if (user.setName(name)) {
+                updateProfile();
+                closeModal();
+            } else {
+                alert('用户名不能为空');
+            }
+        }
+
+        // 初始化
+        appMain.classList.add('opacity-0');
+        setTimeout(() => {
+            loginPage.classList.remove('opacity-0');
+            setInterval(() => {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                document.getElementById('clock-time').textContent = `${hours}:${minutes}`;
+            }, 1000);
+        }, 50);
+    </script>
+</body>
+</html>
